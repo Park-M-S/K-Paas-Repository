@@ -1,0 +1,43 @@
+# k8s/03-backend.yml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hospital-backend-deployment
+spec:
+  replicas: 1 # 우선 1개로 시작
+  selector:
+    matchLabels:
+      app: hospital-backend
+  template:
+    metadata:
+      labels:
+        app: hospital-backend
+    spec:
+      containers:
+      - name: hospital-backend-container
+        # 🚨 이 주소는 SourcePipeline이 빌드 후 자동으로 채워줄 'Placeholder'입니다.
+        image: ncr.ap-northeast-2.ntruss.com/YOUR_NCP_REGISTRY_NAME/hospital-backend:latest
+        ports:
+        - containerPort: 8888 # Dockerfile에서 EXPOSE한 Tomcat 포트
+        
+        # 02-config.yml의 ConfigMap과 Secret 값을 모두 환경변수로 주입
+        envFrom:
+        - configMapRef:
+            name: hospital-configmap
+        - secretRef:
+            name: hospital-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hospital-backend-service
+spec:
+  # 🚨 공모전 규정에 따라 'NodePort' 사용
+  type: NodePort
+  selector:
+    app: hospital-backend # 'hospital-backend-deployment'의 파드를 찾음
+  ports:
+  - protocol: TCP
+    port: 8888       # 클러스터 내부에서 사용할 포트
+    targetPort: 8888 # 앱 컨테이너가 열어둔 Tomcat 포트
+    # nodePort: 31000 # (선택사항) 특정 포트로 고정하거나, 비워두면 30000-32767 사이에서 자동 할당됨

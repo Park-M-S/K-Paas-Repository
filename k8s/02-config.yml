@@ -1,0 +1,62 @@
+# k8s/02-config.yml
+
+# --- 1. 민감하지 않은 설정 (ConfigMap) ---
+# (Spring 프로필, API Base URL 등)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hospital-configmap
+data:
+  # Spring Boot 설정
+  SPRING_PROFILES_ACTIVE: "prod"
+  
+  # 병원/약국 API Base URL 설정
+  HOSPITAL_MAIN_API_BASE_URL: "${{ secrets.HOSPITAL_MAIN_API_BASE_URL }}"
+  HOSPITAL_DETAIL_API_BASE_URL: "${{ secrets.HOSPITAL_DETAIL_API_BASE_URL }}"
+  HOSPITAL_MEDICAL_SUBJECT_API_BASE_URL: "${{ secrets.HOSPITAL_MEDICAL_SUBJECT_API_BASE_URL }}"
+  HOSPITAL_PRODOC_API_BASE_URL: "${{ secrets.HOSPITAL_PRODOC_API_BASE_URL }}"
+  HOSPITAL_PHARMACY_API_BASE_URL: "${{ secrets.HOSPITAL_PHARMACY_API_BASE_URL }}"
+  HOSPITAL_EMERGENCY_API_BASE_URL: "${{ secrets.HOSPITAL_EMERGENCY_API_BASE_URL }}"
+
+  # DuckDNS 설정
+  DUCKDNS_DOMAIN: "${{ secrets.DUCKDNS_DOMAIN }}"
+  DUCKDNS_SUBDOMAIN: "${{ secrets.DUCKDNS_SUBDOMAIN }}"
+  
+  # 모니터링 설정 (Grafana 사용자 이름)
+  GRAFANA_ADMIN_USER: "admin"
+
+---
+# --- 2. 민감 정보 (Secret) ---
+# (DB 접속 정보, API 키, 토큰, 비밀번호 등)
+# ⚠️ [경고] 'data:' 아래의 모든 값은 Base64로 인코딩해야 합니다!
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hospital-secret
+type: Opaque
+data:
+  # Spring Boot Datasource (MariaDB 3500 포트용)
+  # "jdbc:mariadb://mariadb-service:3500/hospital_db" 를 Base64 인코딩한 값:
+  SPRING_DATASOURCE_URL: "amRiYzptYXJpYWRiOi8vbWFyaWFkYi1zZXJ2aWNlOjM1MDAvaG9zcGl0YWxfZGI="
+  SPRING_DATASOURCE_USERNAME: "<Base64 인코딩된 DB_USERNAME>"
+  SPRING_DATASOURCE_PASSWORD: "<Base64 인코딩된 DB_PASSWORD>"
+
+  # MariaDB Deployment가 사용할 변수
+  DB_ROOT_PASSWORD: "<Base64 인코딩된 DB_ROOT_PASSWORD>"
+  DB_USERNAME: "<Base64 인코딩된 DB_USERNAME>" # 위와 동일한 값
+  DB_PASSWORD: "<Base64 인코딩된 DB_PASSWORD>" # 위와 동일한 값
+
+  # 병원/약국 API 키 설정
+  HOSPITAL_MAIN_API_KEY: "<Base64 인코딩된 HOSPITAL_MAIN_API_KEY>"
+  HOSPITAL_DETAIL_API_KEY: "<Base64 인코딩된 HOSPITAL_DETAIL_API_KEY>"
+  HOSPITAL_MEDICAL_SUBJECT_API_KEY: "<Base64 인코딩된 HOSPITAL_MEDICAL_SUBJECT_API_KEY>"
+  HOSPITAL_PRODOC_API_KEY: "<Base64 인코딩된 HOSPITAL_PRODOC_API_KEY>"
+  HOSPITAL_PHARMACY_API_KEY: "<Base64 인코딩된 HOSPITAL_PHARMACY_API_KEY>"
+  HOSPITAL_EMERGENCY_API_KEY: "<Base64 인코딩된 HOSPITAL_EMERGENCY_API_KEY>"
+  API_ADMIN_KEY: "<Base64 인코딩된 API_ADMIN_KEY>"
+  
+  # DuckDNS 설정
+  DUCKDNS_TOKEN: "<Base64 인코딩된 DUCKDNS_TOKEN>"
+  
+  # 모니터링 설정 (Grafana 비밀번호)
+  GRAFANA_ADMIN_PASSWORD: "<Base64 인코딩된 GRAFANA_ADMIN_PASSWORD>"

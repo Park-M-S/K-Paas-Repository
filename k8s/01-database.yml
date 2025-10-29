@@ -1,0 +1,70 @@
+# k8s/01-database.yml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mariadb-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb-service
+spec:
+  ports:
+  - port: 3500       # ⬅️ 1. 서비스 포트 변경
+    targetPort: 3500 # ⬅️ 2. 컨테이너 타겟 포트 변경
+  selector:
+    app: mariadb
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mariadb-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mariadb
+  template:
+    metadata:
+      labels:
+        app: mariadb
+    spec:
+      containers:
+      - name: mariadb
+        image: mariadb:10.11
+        ports:
+        - containerPort: 3500 # ⬅️ 3. 컨테이너 노출 포트 변경
+        env:
+        # MariaDB 컨테이너가 3500 포트를 사용하도록 설정
+        - name: MARIADB_TCP_PORT
+          value: "3500"
+        - name: MARIADB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: hospital-secret
+              key: DB_ROOT_PASSWORD
+        - name: MARIADB_DATABASE
+          value: "hospital_db"
+        - name: MARIADB_USER
+          valueFrom:
+            secretKeyRef:
+              name: hospital-secret
+              key: DB_USERNAME
+        - name: MARIADB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: hospital-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: mariadb-storage
+          mountPath: /var/lib/mysql
+      volumes:
+      - name: mariadb-storage
+        persistentVolumeClaim:
+          claimName: mariadb-pvc
